@@ -1,4 +1,4 @@
-# TerraRun — PostgreSQL backend
+# TerraRun 
 
 This backend is built to work with the supplied TerraRun `index.html`. It keeps the same API endpoints and JSON response shapes, so the frontend's existing `fetch('/api/...')` calls do not need to be rewritten.
 
