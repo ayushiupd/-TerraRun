@@ -1,7 +1,20 @@
-# TerraRun 
+# TerraRun
 
-This backend is built to work with the supplied TerraRun `index.html`. It keeps the same API endpoints and JSON response shapes, so the frontend's existing `fetch('/api/...')` calls do not need to be rewritten.
+**TerraRun – Turn Every Run into an Adventure!**
 
+TerraRun is a gamified fitness platform that transforms everyday running into an interactive experience. Users can track their running activities, explore routes, claim virtual territories (Kingdoms), and compete with other runners.
+
+The platform combines fitness tracking, GPS-based location services, territory management, and gamification to make running more engaging and competitive.
+
+## Key Features
+
+- GPS-Based Running and Route Tracking
+- Virtual Territory (Kingdom) Claiming
+- User Authentication
+- Interactive Map Experience
+- Running Activity Tracking
+- Territory Management
+- Database Integration
 ## Requirements
 
 - Node.js 18+
