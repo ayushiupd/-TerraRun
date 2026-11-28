@@ -14,7 +14,7 @@ Keep these files in one project folder:
 
 ```text
 terrarun/
-  index.html          # your original frontend file
+  index.html          
   server.js
   package.json
   schema.sql
