@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TerraRun</title>
+<style>
+:root{--bg:#0b1118;--card:#121c27;--line:#1e2e3d;--cy:#22e0e8;--gr:#2ee08a;--or:#f5a524;--tx:#e8f0f6;--mu:#7f93a4}
+*{box-sizing:border-box;margin:0}body{background:#05080c;color:var(--tx);font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:420px;height:100vh;height:100dvh;background:var(--bg);position:relative;display:flex;flex-direction:column;overflow:hidden}
+.scr{flex:1;overflow-y:auto;padding:18px 16px 12px;display:none}.scr.on{display:block}
+h1{font-size:30px;line-height:1.1;letter-spacing:-1px}h2{font-size:24px;letter-spacing:-.5px}
+.mu{color:var(--mu);font-size:12px}.eb{color:var(--cy);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:13px;width:100%;margin-top:10px;font-weight:600;color:var(--tx);background:var(--card);border:1px solid var(--line)}
+button.p{background:var(--cy);color:#04141a;border:0}button.w{background:#fff;color:#111;border:0}button.o{background:var(--or);color:#1a1000;border:0}
+input{width:100%;padding:13px;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--tx);font:inherit}
+nav{display:none;border-top:1px solid var(--line);background:#0d151e;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}nav.on{display:flex}
+nav a{flex:1;text-align:center;font-size:11px;color:var(--mu);cursor:pointer;padding:4px}nav a.on{color:var(--cy)}nav a b{display:block;font-size:20px}
+svg.map{width:100%;border-radius:16px;background:#0e1a26;border:1px solid var(--line);touch-action:manipulation}
+.bar{height:6px;background:#22303d;border-radius:4px;margin:6px 0}.bar i{display:block;height:100%;border-radius:4px;background:var(--or)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.big{font-size:34px;font-weight:700;font-family:ui-monospace,monospace}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px}
+.tag{font-size:10px;padding:3px 8px;border-radius:8px;background:#0f3b2c;color:var(--gr)}
+#toast{position:absolute;left:12px;right:12px;top:12px;background:#0f3b2c;border:1px solid var(--gr);padding:12px;border-radius:12px;font-size:13px;display:none;z-index:9}
+#toast.err{background:#3b1414;border-color:#e04646}
+.item{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:13px}.item:first-child{border:0}
+</style></head><body><div id="app">
+<div id="toast"></div>
+
+<!-- WELCOME -->
+<section class="scr on" id="s-welcome">
+ <div class="row"><b style="color:var(--cy)">⬡ TerraRun</b><span class="mu">v1.0</span></div>
+ <svg viewBox="0 0 300 180" style="width:100%;margin:14px 0"><polygon points="40,90 90,40 170,40 210,90 170,140 90,140" fill="rgba(46,224,138,.12)" stroke="#22e0e8" stroke-width="2"/><polygon points="215,50 280,30 290,90 235,110" fill="rgba(245,165,36,.12)" stroke="#f5a524" stroke-width="2"/></svg>
+ <div class="eb">The city is yours to claim</div><h1>Turn every run<br>into a battle<br>for territory.</h1>
+ <p class="mu" style="margin:10px 0">Run a loop. Build your Kingdom. Defend it with every stride.</p>
+ <button class="w" onclick="social('apple')">  Continue with Apple</button>
+ <button onclick="social('google')">G  Continue with Google</button>
+ <div id="authForm" style="display:none"><input id="aName" placeholder="Name (sign up only)"><input id="aEmail" type="email" placeholder="Email"><input id="aPw" type="password" placeholder="Password (6+ chars)">
+  <button class="p" onclick="emailAuth('login')">Sign in</button><button onclick="emailAuth('register')">Create account</button></div>
+ <button onclick="$('authForm').style.display='block';this.style.display='none'" style="color:var(--cy)">✉ Sign in with email</button>
+</section>
+
+<!-- MAP HOME -->
+<section class="scr" id="s-map">
+ <div class="row"><div><b id="mName">Runner</b><div class="mu" id="mLvl"></div></div><span class="tag" id="mCnt"></span></div>
+ <svg class="map" id="mapSvg" viewBox="0 0 380 420" style="margin-top:12px"></svg>
+ <div class="card" id="sheet"><div class="mu">Tap a kingdom on the map</div></div>
+</section>
+
+<!-- ACTIVE RUN -->
+<section class="scr" id="s-run">
+ <div class="row"><span class="mu" id="rState">● READY</span><span class="tag" id="gpsTag" onclick="toggleDemo()" style="cursor:pointer">DEMO GPS (tap to switch)</span></div>
+ <div class="mu" style="margin:4px 0 8px">Challenge: <span id="chName">none</span></div>
+ <svg class="map" id="runSvg" viewBox="0 0 380 300"></svg>
+ <div class="card" id="loopBanner" style="display:none;border-color:var(--gr);background:#0f2a22"><b>✔ Closed Loop Verified</b><div class="mu" id="loopTxt"></div></div>
+ <div class="eb" style="margin-top:14px">Make every stride count</div>
+ <div class="g2"><div><div class="mu">TIME</div><div class="big" id="rTime">00:00</div></div><div><div class="mu">SPEED</div><div class="big"><span id="rSpd">0.0</span><small class="mu"> km/h</small></div></div>
+ <div><div class="mu">DISTANCE</div><div class="big"><span id="rDist">0.00</span><small class="mu"> km</small></div></div><div><div class="mu">LOOP AREA</div><div class="big"><span id="rArea">0.00</span><small class="mu"> km²</small></div></div></div>
+ <input id="rName" placeholder="Name your loop (e.g. Panhandle loop)">
+ <div class="g2"><button id="bStart" class="p" onclick="startRun()">▶ Start</button><button id="bPause" onclick="pauseRun()">⏸ Pause</button></div>
+ <button class="p" onclick="finishRun()">✔ Finish & Validate Loop</button>
+ <p class="mu" style="text-align:center;margin-top:8px">A stronger Kingdom starts with a finished run.</p>
+</section>
+
+<!-- KINGDOMS -->
+<section class="scr" id="s-kingdoms">
+ <div class="eb">Territory command</div><h2>Your Kingdoms</h2>
+ <div class="card row"><div><div class="mu">YOUR KINGDOM STRENGTH</div><div class="big"><span id="kKs">0</span><small class="mu"> /100</small></div><div class="mu">Built by consistency</div></div><div class="ring" id="kRing">0</div></div>
+ <div class="card"><b>The formula for your reign</b><div class="mu">Two ways to become harder to conquer</div>
+  <div class="row" style="margin-top:12px"><div class="ring" id="spRing" style="width:52px;height:52px;font-size:16px"></div><div style="flex:1"><b>Speed</b> <span class="mu">40% weight</span><div class="mu" id="spTxt"></div></div></div>
+  <div class="row" style="margin-top:12px"><div class="ring" id="coRing" style="width:52px;height:52px;font-size:16px"></div><div style="flex:1"><b>10-day consistency</b> <span class="mu">60% weight</span><div class="mu" id="coTxt"></div></div></div></div>
+ <div class="card" style="border-color:var(--or);background:#241b0a"><b style="color:var(--or)">⏱ Your border needs you</b><div class="row"><div><div class="mu">DECAY IN</div><div class="big" id="decay">--</div></div><button class="o" style="width:auto;padding:10px 14px" onclick="go('run')">Run to defend →</button></div></div>
+ <div class="card"><b>My kingdoms</b><div id="kList" style="margin-top:6px"></div></div>
+</section>
+
+<!-- PROFILE -->
+<section class="scr" id="s-profile">
+ <div class="eb">Your runner ID</div><h2>Built for the long run.</h2>
+ <div class="card row"><div style="font-size:34px">⬡</div><div style="flex:1"><b id="pName"></b><div class="mu" id="pMail"></div></div></div>
+ <div class="g2" style="grid-template-columns:repeat(3,1fr);text-align:center"><div class="card"><div class="big" id="pKm">0</div><div class="mu">Total km</div></div><div class="card"><div class="big" id="pRuns">0</div><div class="mu">Runs done</div></div><div class="card"><div class="big" id="pK">0</div><div class="mu">Kingdoms</div></div></div>
+ <div class="card"><b>Recent runs</b><div id="pList" style="margin-top:6px"></div></div>
+ <button onclick="logout()">Log out</button>
+</section>
+
+<nav id="nav"><a data-s="map" class="on" onclick="go('map')"><b>🗺</b>Map</a><a data-s="run" onclick="go('run')"><b>🏃</b>Run</a><a data-s="kingdoms" onclick="go('kingdoms')"><b>♛</b>Kingdoms</a><a data-s="profile" onclick="go('profile')"><b>👤</b>Profile</a></nav>
+</div>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token=localStorage.getItem('tr_token'), ME=null, KD=[], CENTER={lat:37.7765,lng:-122.423}, sel=null, challenge=null;
+async function api(p,m='GET',b){const r=await fetch('/api'+p,{method:m,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:b?JSON.stringify(b):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401&&token)logout();throw new Error(j.error||'Request failed')}return j}
+function toast(t,err){const e=$('toast');e.textContent=t;e.className=err?'err':'';e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+function go(s){document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==='s-'+s));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.s===s));
+ $('nav').classList.toggle('on',s!=='welcome');if(s==='map')loadMap();if(s==='kingdoms'||s==='profile')loadMe();if(s==='run')drawRun()}
+async function authed(r){token=r.token;localStorage.setItem('tr_token',token);await loadMe();go('map')}
+async function social(p){try{await authed(await api('/auth/social','POST',{provider:p}))}catch(e){toast(e.message,1)}}
+async function emailAuth(m){try{await authed(await api('/auth/'+m,'POST',{name:$('aName').value,email:$('aEmail').value,password:$('aPw').value}))}catch(e){toast(e.message,1)}}
+function logout(){if(token)api('/auth/logout','POST').catch(()=>{});token=null;localStorage.removeItem('tr_token');go('welcome')}
+
+// ----- map projection (local SVG map, no external tiles) -----
+const K=0.16; const proj=(p,w=380,h=420)=>[w/2+(p[1]-CENTER.lng)*111320*Math.cos(CENTER.lat*Math.PI/180)*K,h/2-(p[0]-CENTER.lat)*111320*K];
+function grid(w,h){let s='';for(let x=0;x<w;x+=55)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="#16273a"/>`;for(let y=0;y<h;y+=55)s+=`<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="#16273a"/>`;return s}
+const colorOf=k=>k.owner===ME?.user.id?'#2ee08a':(k.strength<=0?'#888':'#f5a524');
+async function loadMap(){try{const d=await api('/kingdoms');KD=d.kingdoms;CENTER=d.center;if(!ME)await loadMe();
+ $('mName').textContent=ME.user.name;$('mLvl').textContent='Level '+ME.user.level;$('mCnt').textContent=ME.stats.kingdoms+' kingdoms';
+ $('mapSvg').innerHTML=grid(380,420)+KD.map(k=>{const pts=k.poly.map(p=>proj(p).join(',')).join(' '),c=colorOf(k),[cx,cy]=proj(k.poly[0].map((_,i)=>k.poly.reduce((s,p)=>s+p[i],0)/k.poly.length));
+  return `<g onclick="pick('${k.id}')" style="cursor:pointer"><polygon points="${pts}" fill="${c}22" stroke="${c}" stroke-width="${sel===k.id?4:2}"/><text x="${cx}" y="${cy}" fill="#e8f0f6" font-size="10" text-anchor="middle">${esc(k.name)}</text></g>`}).join('');
+ if(sel)pick(sel)}catch(e){toast(e.message,1)}}
+function pick(id){sel=id;const k=KD.find(x=>x.id===id);if(!k)return;const mine=k.owner===ME.user.id,c=colorOf(k);
+ $('sheet').innerHTML=`<div class="eb" style="color:${c}">${mine?'Your kingdom':'Contested kingdom'}</div><div class="row"><h2>${esc(k.name)}</h2><span class="mu">${k.area} km²</span></div><div class="mu">Ruler: @${esc(k.ownerName)}</div>
+ <div class="row mu" style="margin-top:8px"><span>Kingdom strength</span><b style="color:${c}">${k.strength}/100</b></div><div class="bar"><i style="width:${k.strength}%;background:${c}"></i></div>
+ ${mine?`<button class="p" onclick="go('run')">Run to defend</button>`:`<div class="mu">Need KS &gt; ${k.strength} to conquer</div><button class="p" onclick="plan('${k.id}')">→ Plan a challenge</button>`}`;
+ [...$('mapSvg').querySelectorAll('polygon')].forEach(p=>p.setAttribute('stroke-width',2))}
+async function plan(id){try{const r=await api(`/kingdoms/${id}/challenge`,'POST');challenge=r;$('chName').textContent=r.name;toast(r.message);go('run')}catch(e){toast(e.message,1)}}
+
+// ----- me / kingdoms / profile -----
+const ring=(el,v,c)=>{el.textContent=v;el.style.background=`conic-gradient(${c} ${v*3.6}deg,#22303d 0)`;el.style.boxShadow='inset 0 0 0 7px var(--bg)'};
+async function loadMe(){try{ME=await api('/me');const s=ME.stats;
+ $('kKs').textContent=s.strength;ring($('kRing'),s.strength,'#2ee08a');ring($('spRing'),s.speedScore,'#22e0e8');ring($('coRing'),s.consistency,'#2ee08a');
+ $('spTxt').textContent=`${s.avgSpeed} km/h average · +${Math.round(s.speedScore*.4)} KS`;$('coTxt').textContent=`${s.daysActive} of 10 days active · +${Math.round(s.consistency*.6)} KS`;
+ const mine=ME.kingdoms,hrs=mine.length?Math.min(...mine.map(k=>k.decayInMs)):0;$('decay').textContent=mine.length?`${Math.floor(hrs/3600e3)}h ${Math.floor(hrs%3600e3/60e3)}m`:'--';
+ $('kList').innerHTML=mine.map(k=>`<div class="item"><span>${esc(k.name)}<br><span class="mu">${k.area} km²</span></span><b>KS ${k.strength}</b></div>`).join('')||'<div class="mu">No kingdoms yet. Finish a closed loop to claim one.</div>';
+ $('pName').textContent=ME.user.name;$('pMail').textContent=ME.user.email;$('pKm').textContent=s.totalKm;$('pRuns').textContent=s.runCount;$('pK').textContent=s.kingdoms;
+ $('pList').innerHTML=ME.recentRuns.map(r=>`<div class="item"><span>${esc(r.name)}<br><span class="mu">${new Date(r.at).toLocaleString()}</span></span><span>${(r.distance/1000).toFixed(2)} km<br><span class="mu">${r.closed?'Loop verified':'Open'}</span></span></div>`).join('')||'<div class="mu">No runs yet.</div>'}catch(e){}}
+
+// ----- run tracking (real GPS or demo walker) -----
+let R={on:false,pts:[],dist:0,secs:0,timer:null,watch:null,demo:true,step:0};
+const hav=(a,b)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(b[0]-a[0])/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(r(b[1]-a[1])/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
+function toggleDemo(){if(R.on)return toast('Finish the run first',1);R.demo=!R.demo;$('gpsTag').textContent=R.demo?'DEMO GPS (tap to switch)':'REAL GPS (tap to switch)'}
+function addPt(p){R.pts.push(p);if(R.pts.length>1)R.dist+=hav(R.pts[R.pts.length-2],p);update()}
+function startRun(){if(R.on)return;if(!R.pts.length){R.pts=[];R.dist=0;R.secs=0;R.step=0}R.on=true;$('rState').textContent='● LIVE RUN';
+ if(R.demo){const c=[CENTER.lat+.0005,CENTER.lng+.003],rad=260;R.timer=setInterval(()=>{ // each tick = 10 simulated seconds
+   if(R.step>60)return pauseRun();const a=(R.step/60)*2*Math.PI,hexR=rad/(Math.cos(((a%(Math.PI/3))-Math.PI/6)));
+   addPt([c[0]+hexR*Math.sin(a)/111320,c[1]+hexR*Math.cos(a)/(111320*Math.cos(c[0]*Math.PI/180))]);R.step++;R.secs+=10},400)}
+ else{if(!navigator.geolocation)return toast('GPS unavailable, use demo',1);R.timer=setInterval(()=>{R.secs++;update()},1000);
+  R.watch=navigator.geolocation.watchPosition(p=>addPt([p.coords.latitude,p.coords.longitude]),e=>toast('GPS error: '+e.message,1),{enableHighAccuracy:true})}}
+function pauseRun(){R.on=false;clearInterval(R.timer);if(R.watch!=null)navigator.geolocation.clearWatch(R.watch);R.watch=null;$('rState').textContent='● PAUSED'}
+function update(){const m=Math.floor(R.secs/60),s=R.secs%60;$('rTime').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+ $('rDist').textContent=(R.dist/1000).toFixed(2);$('rSpd').textContent=R.secs?(R.dist/R.secs*3.6).toFixed(1):'0.0';
+ const closed=R.pts.length>=8&&R.dist>=300&&hav(R.pts[0],R.pts.at(-1))<=20;$('loopBanner').style.display=closed?'block':'none';
+ if(closed){let a=0;const o=R.pts[0],xy=R.pts.map(q=>[(q[1]-o[1])*111320*Math.cos(o[0]*Math.PI/180),(q[0]-o[0])*111320]);xy.forEach((p,i)=>{const n=xy[(i+1)%xy.length];a+=p[0]*n[1]-n[0]*p[1]});
+  $('rArea').textContent=(Math.abs(a/2)/1e6).toFixed(2);$('loopTxt').textContent='Start & finish matched within 20 m.'}else $('rArea').textContent='0.00';drawRun()}
+function drawRun(){const pts=R.pts.map(p=>proj(p,380,300)).join(' ');
+ $('runSvg').innerHTML=grid(380,300)+KD.map(k=>`<polygon points="${k.poly.map(p=>proj(p,380,300).join(',')).join(' ')}" fill="${colorOf(k)}15" stroke="${colorOf(k)}55"/>`).join('')+(pts?`<polyline points="${pts}" fill="none" stroke="#22e0e8" stroke-width="4" stroke-linejoin="round"/>`:'')}
+async function finishRun(){if(R.pts.length<8)return toast('Run a bit more before finishing',1);pauseRun();
+ try{const r=await api('/runs','POST',{points:R.pts,duration:R.secs,name:$('rName').value||'Loop',challengeId:challenge?.kingdomId});
+  toast(r.message||'Run saved',r.event==='failed'||r.event==='open');R.pts=[];R.dist=0;R.secs=0;challenge=null;$('chName').textContent='none';$('rName').value='';update();$('loopBanner').style.display='none';
+  await loadMe();setTimeout(()=>go(r.kingdom?'kingdoms':'map'),1200)}catch(e){toast(e.message,1)}}
+
+(async()=>{if(token){try{await loadMe();go('map')}catch{go('welcome')}}})();
+</script></body></html>
